@@ -1,0 +1,22 @@
+# -*- coding: utf-8 -*-
+# 版本固定，兩台電腦與部署環境裝到相同版本（升級時用 pip freeze 對照後再改）
+fastapi==0.162.7
+starlette==1.10.0
+uvicorn[standard]==0.54.0
+SQLAlchemy==2.1.8
+Jinja2==3.1.6
+python-multipart==0.0.33
+pydantic==2.14.3
+pydantic-settings==2.16.3
+pypdf==7.1.0
+python-pptx==1.0.2
+python-docx==1.2.0
+# 測試
+pytest==9.2.0
+httpx==0.28.1
+# 工具（tools/check_er.py 讀 ER Excel）
+openpyxl==3.1.5
+bcrypt==4.3.0
+psycopg[binary]==3.3.9
+pypinyin==0.54.0              # 逐字稿校正：檢查 AI 改的詞發音是否相近（2026-11-27）
+websockets==17.4

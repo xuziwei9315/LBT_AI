@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+dev.db
+logs/
+storage/
+demo/
+qa_runs/
+
+# 組員給的壓縮檔（可能含金鑰 .env），不進 Git
+*.7z
+*.zip
+admin-console*/
+
+# 換電腦時自己搬的機密設定（金鑰、資料庫密碼）與同學的程式壓縮檔：絕對不進 Git
+自行搬動/
+其他檔案/
+# 同學的原始程式（解壓在專案裡時；內含 .env 金鑰）：絕對不進 Git
+audience_ai/
+scoring_ai/
+.env.bak
+.env.bak-*

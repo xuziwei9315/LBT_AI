@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+{% block title %}登入{% endblock %}
+{% block page_class %}page-login{% endblock %}
+{% block body_attrs %}class="login-body"{% endblock %}
+{% block content %}
+{# 版面與配色都取自聽眾 AI 同學的登入頁（左邊介紹、右邊表單；2026-11-27 配色改成他的紫色系，只有這一頁） #}
+<div class="login-shell">
+  <aside class="login-hero">
+    <span class="login-logo">S</span>
+    <h1>Speak2Learn</h1>
+    <p class="login-en">AI 模擬聽眾學習系統</p>
+    <ol class="login-steps">
+      <li><span class="n">1</span><div><b>看學習教材、準備教學教材</b><small>看完老師指定的影片與講義，上傳自己的講稿</small></div></li>
+      <li><span class="n">2</span><div><b>講給 AI 聽</b><small>聽眾 AI 只聽你講的內容，依 淺 → 中 → 深 提問</small></div></li>
+      <li><span class="n">3</span><div><b>取得評量與老師回饋</b><small>以 Bloom 認知層次檢視教學成效</small></div></li>
+    </ol>
+  </aside>
+  <section class="login-box">
+    <div>
+      <h2>歡迎登入</h2>
+      <p class="muted small">共用登入入口，登入後依帳號角色進入不同介面</p>
+    </div>
+    <div class="login-roles"><span class="badge success">學生</span><span class="badge info">教師</span><span class="badge warning">管理者</span></div>
+    <div id="login"><div class="loading"><span class="spinner"></span>載入中…</div></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages/login.js"></script>{% endblock %}

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>創意提案 2026-11-24</title>
+<style>
+@page { size: A4 portrait; margin: 0; }
+:root { --ink:#1f2a37; --muted:#5b6573; --line:#dde1e6; --bg:#f6f5f1; --card:#fff;
+  --blue:#2f6fb5; --blue-bg:#e2ecf7; --green:#2e7d4f; --green-bg:#e1f0e6; --amber:#a8641a; --amber-bg:#f7ead9; --red:#b03a2e; --red-bg:#f8e4e1; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif; color:var(--ink); background:var(--bg);
+  -webkit-print-color-adjust:exact; print-color-adjust:exact; font-size:9.3pt; line-height:1.5; }
+.page { width:210mm; height:297mm; padding:11mm 12mm 9mm; overflow:hidden; }
+h1 { font-size:17pt; margin:0; }
+.sub { color:var(--muted); font-size:9pt; margin:.5mm 0 3mm; }
+h2 { font-size:11.5pt; margin:3.5mm 0 2mm; }
+.lead { border-left:1.2mm solid var(--blue); background:var(--blue-bg); padding:2.2mm 3.5mm; border-radius:0 2mm 2mm 0; font-weight:700; }
+table { width:100%; border-collapse:collapse; background:var(--card); border-radius:2mm; overflow:hidden; }
+th { background:var(--ink); color:#fff; text-align:left; font-size:8.4pt; padding:1.5mm 2mm; }
+td { padding:1.5mm 2mm; border-bottom:.3mm solid var(--line); vertical-align:top; font-size:8.7pt; }
+tr:last-child td { border-bottom:0; }
+.idea { background:var(--card); border-radius:2mm; padding:2.6mm 3.2mm; margin-bottom:2.4mm; display:grid; grid-template-columns:1fr 47mm; gap:3mm; }
+.idea.one { grid-template-columns:1fr; }
+.idea h3 { margin:0 0 1mm; font-size:10.5pt; display:flex; align-items:center; gap:2mm; }
+.idea h3 .n { background:var(--ink); color:#fff; border-radius:50%; width:5.5mm; height:5.5mm; display:grid; place-items:center; font-size:8.5pt; flex:none; }
+.star { background:var(--amber-bg); color:var(--amber); font-size:7.8pt; padding:.2mm 1.8mm; border-radius:10mm; }
+.idea p { margin:.6mm 0; }
+.k { color:var(--muted); font-weight:700; font-size:8.3pt; }
+.meta { display:flex; flex-wrap:wrap; gap:1.2mm; margin-top:1.2mm; }
+.chip { font-size:7.8pt; font-weight:700; padding:.2mm 1.8mm; border-radius:10mm; background:#eceae4; color:#4a4f57; }
+.chip.ok { background:var(--green-bg); color:var(--green); } .chip.warn { background:var(--red-bg); color:var(--red); }
+/* 草圖 */
+.sketch { border:.3mm dashed #b7bcc4; border-radius:2mm; padding:2mm; font-size:7.4pt; background:#fbfbfa; }
+.sketch .t { font-weight:700; margin-bottom:1mm; color:var(--muted); }
+.node { display:inline-block; border-radius:1.5mm; padding:.4mm 1.5mm; margin:.6mm .4mm; font-weight:700; }
+.node.got { background:var(--green-bg); color:var(--green); } .node.half { background:var(--amber-bg); color:var(--amber); } .node.no { background:#eceae4; color:#8a8f97; }
+.bar { display:flex; align-items:center; gap:1.5mm; margin:.6mm 0; } .bar span { width:9mm; } .bar i { display:block; height:2.4mm; background:var(--blue); border-radius:1mm; }
+.plan { background:var(--card); border-radius:2mm; padding:2.4mm 3.2mm; }
+.plan ol { margin:0; padding-left:4.5mm; } .plan li { margin:.5mm 0; }
+.ref { color:var(--muted); font-size:7.6pt; margin-top:2mm; line-height:1.4; }
+</style></head>
+<body><div class="page">
+  <h1>創意提案：讓「教 AI」更有學習意義</h1>
+  <div class="sub">Speak2Learn · 教師與學生資料流 · 2026-11-24</div>
+  <div class="lead">系統已經能用；接下來想從「教學相長」的理論出發，讓學生看見自己教會了什麼、讓老師看懂全班停在哪個層次。</div>
+
+  <h2>已有的設計，背後的理由</h2>
+  <table>
+    <tr><th style="width:25%">設計</th><th>為什麼這樣做</th></tr>
+    <tr><td><b>真的看過才能教</b></td><td>影片只算實際播放的片段、累積 80% 才解鎖：確保學生教 AI 之前真的學過，實驗變數才乾淨</td></tr>
+    <tr><td><b>老師盲評</b></td><td>評完才看到 AI 分數：老師不被 AI 影響，AI 與人工的比較才有研究價值</td></tr>
+    <tr><td><b>備課 → 回饋 → 修改</b></td><td>講稿可多版本，AI 先給文字內容分數與建議，學生改了再教：準備本身就是學習歷程</td></tr>
+    <tr><td><b>可以反覆教</b></td><td>每次教學都保留：可以觀察第二次比第一次在哪些 Bloom 層次進步</td></tr>
+  </table>
+
+  <h2>想加的創意（依推薦順序）</h2>
+
+  <div class="idea">
+    <div>
+      <h3><span class="n">1</span>「AI 學到了什麼」即時圖<span class="star">最推薦</span></h3>
+      <p>學生講解時，畫面顯示聽眾 AI 目前<b>聽懂、半懂、還不懂</b>的概念，像一張逐漸長出來的概念地圖。</p>
+      <p><span class="k">依據</span>「保護者效應」：學生覺得自己要為別人的學習負責時更投入（Chase et al., 2009）；Betty's Brain 用概念圖呈現代理人學到的內容（Biswas et al., 2005）。<b>不同的是：我們的學生用說的教，不是自己畫概念圖。</b></p>
+      <div class="meta"><span class="chip">約 1.5 天</span><span class="chip warn">要聽眾 AI 回傳「目前的理解」</span><span class="chip">資料庫不改</span></div>
+    </div>
+    <div class="sketch"><div class="t">聽眾 AI 目前的理解</div>
+      <span class="node got">光合作用</span><span class="node got">葉綠體</span><span class="node half">光反應</span>
+      <span class="node half">二氧化碳</span><span class="node no">暗反應</span><span class="node no">ATP</span>
+      <div style="margin-top:1mm;color:#8a8f97">綠＝聽懂　橘＝半懂　灰＝還沒教到</div></div>
+  </div>
+
+  <div class="idea">
+    <div>
+      <h3><span class="n">2</span>老師的「Bloom 學習輪廓」</h3>
+      <p>全班或個人在六個層次的分布，例如「多數人停在理解，很少人做到評鑑」。把 AI 評分從<b>打分數</b>變成<b>教學診斷</b>，老師知道下一堂課要補哪裡。</p>
+      <div class="meta"><span class="chip">約 1 天</span><span class="chip ok">只改畫面，用現有資料</span><span class="chip ok">不依賴其他組</span></div>
+    </div>
+    <div class="sketch"><div class="t">全班平均（0～1）</div>
+      <div class="bar"><span>記憶</span><i style="width:30mm"></i></div><div class="bar"><span>理解</span><i style="width:26mm"></i></div>
+      <div class="bar"><span>應用</span><i style="width:16mm"></i></div><div class="bar"><span>分析</span><i style="width:12mm"></i></div>
+      <div class="bar"><span>評鑑</span><i style="width:5mm"></i></div><div class="bar"><span>創造</span><i style="width:3mm"></i></div></div>
+  </div>
+
+  <div class="idea one">
+    <div>
+      <h3><span class="n">3</span>看完回饋後的「一句反思」</h3>
+      <p>學生看到評分後，回答「下次教的時候，我會改進什麼？」再開始下一次教學。把評分變成後設認知的練習，論文也多一份質性資料。</p>
+      <div class="meta"><span class="chip">約半天</span><span class="chip warn">要在資料庫加欄位（ER 沒有）</span></div>
+    </div>
+  </div>
+
+  <div class="idea one">
+    <div>
+      <h3><span class="n">4</span>標出「AI 和老師意見不同」的地方</h3>
+      <p>列出 AI 與老師分數差最多的學生和層次，讓老師去看原因。這也是驗證 AI 評分可信度的素材，可以延伸成 AI 與人工評分的一致性分析（例如 Cohen's Kappa）。</p>
+      <div class="meta"><span class="chip">約半天</span><span class="chip ok">只改畫面，用現有資料</span></div>
+    </div>
+  </div>
+
+  <div class="plan"><b>建議做法</b>（期限 12/04，整合尚未開始）
+    <ol>
+      <li><b>先做 2 與 4</b>：不動資料庫、不依賴其他組，約 1.5 天，展示效果明顯。</li>
+      <li><b>1 當作提案</b>：先和聽眾 AI 同學確認能否回傳「目前的理解」，可行就排在整合之後。</li>
+      <li><b>3 請老師決定</b>：要加資料庫欄位，也牽涉實驗程序。</li>
+    </ol>
+  </div>
+
+  <div class="ref">參考：Chase, C. C., Chin, D. B., Oppezzo, M. A., &amp; Schwartz, D. L. (2009). Teachable agents and the protégé effect. <i>Journal of Science Education and Technology, 18</i>(4), 334–352.
+    　Biswas, G., Leelawong, K., Schwartz, D., &amp; Vye, N. (2005). Learning by teaching: A new agent paradigm for educational software. <i>Applied Artificial Intelligence, 19</i>(3–4), 363–392.</div>
+</div></body></html>
