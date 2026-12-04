@@ -452,7 +452,7 @@ body.login-body {
 .notice strong { display: block; margin-bottom: 2px; }
 
 .empty { text-align: center; padding: 48px 20px; color: var(--text-2); }
-.empty .icon { width: 40px; height: 40px; color: var(--text-3); margin-bottom: 10px; }
+.empty > .icon { width: 40px; height: 40px; color: var(--text-3); margin-bottom: 10px; }
 .empty h3 { color: var(--text); margin-bottom: 6px; }
 .empty .btn { margin-top: 16px; }
 
