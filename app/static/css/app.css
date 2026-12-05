@@ -696,7 +696,7 @@ dialog.modal::backdrop { background: rgba(15, 19, 32, .45); backdrop-filter: blu
   background: transparent; color: var(--stage-text); cursor: pointer; flex: none; }
 .stage-icon-btn:hover { background: rgba(255, 255, 255, .08); }
 .stage-icon-btn .icon { width: 18px; height: 18px; }
-.stage-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px; padding: 14px 16px; min-height: 0; }
+.stage-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);   /* 右邊同學格子較寬（2026-12-05 由 1.25 改） */ gap: 14px; padding: 14px 16px; min-height: 0; }
 .stage-panel { position: relative; border-radius: 18px; overflow: hidden; background: var(--stage-panel); border: 1px solid var(--stage-line); min-height: 0; }
 .stage-slot, .stage-cam, .stage-audience { position: absolute; inset: 0; }
 .stage-cam video, .stage-audience video { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -719,11 +719,13 @@ dialog.modal::backdrop { background: rgba(15, 19, 32, .45); backdrop-filter: blu
 .audience-panel:has(.vcall) > .stage-slot { position: relative; inset: auto; flex: 1; min-height: 0; }
 .audience-panel:has(.vcall) > .stage-caption { position: relative; left: auto; right: auto; bottom: auto; margin: 0 12px 12px; }
 .audience-panel:has(.vcall) > .stage-slot { container-type: size; }
-/* 格子固定正方形（影片是正方形，手舉起來不會被裁掉）。寬度取「一排放得下 4 格」和「高度放得下 2 排」的較小值；
-   flex 換行：第一排 4 格、第二排 3 格，整組上下左右置中 */
-.vcall { position: absolute; inset: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
-  gap: 10px; padding: 46px 12px 12px; }
-.vtile { flex: none; width: min(calc((100cqw - 24px - 30px - 2px) / 4), calc((100cqh - 58px - 10px) / 2)); aspect-ratio: 1;
+/* 上面 4 格、下面 3 格（flex 換行，整組置中）。格子寬度一律填滿「一排 4 格」；高度取「2 排放得下」的高度，
+   但最多到正方形：面板寬時格子是橫的、變大，不會變成直長形（影片是正方形，直長形會把舉起的手裁掉） */
+.vcall { --gap: 8px; --pad-top: 42px; --pad: 10px;
+  position: absolute; inset: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
+  gap: var(--gap); padding: var(--pad-top) var(--pad) var(--pad); }
+.vtile { --w: calc((100cqw - 2 * var(--pad) - 3 * var(--gap) - 2px) / 4);
+  flex: none; width: var(--w); height: min(var(--w), calc((100cqh - var(--pad-top) - var(--pad) - var(--gap)) / 2));
   position: relative; border-radius: 14px; overflow: hidden; background: #1f2637; border: 2px solid transparent;
   transition: border-color .2s, box-shadow .2s; }
 .vmedia, .vmedia img, .vmedia video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -746,8 +748,7 @@ dialog.modal::backdrop { background: rgba(15, 19, 32, .45); backdrop-filter: blu
 .vtile.speaking .vmic { background: var(--stage-live); color: #fff; }
 .vcall:has(.vtile.asker) .vtile:not(.asker) { opacity: .7; }           /* 問答時其他人稍微變暗，焦點在發問的同學 */
 @media (max-width: 900px) {
-  .vcall { gap: 6px; padding: 40px 8px 8px; }
-  .vtile { width: min(calc((100cqw - 16px - 18px - 2px) / 4), calc((100cqh - 48px - 6px) / 2)); }
+  .vcall { --gap: 6px; --pad-top: 38px; --pad: 8px; }
   .vname { font-size: 11px; padding: 2px 7px; }
 }
 body:has(.tstage) .toasts { bottom: 110px; }
