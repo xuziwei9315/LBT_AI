@@ -1,44 +1,35 @@
 import { del, get, post, postForm } from "../api.js";
-import { askerSeat, createClassroom } from "../classroom.js";
+import { askerSeat } from "../classroom.js";
 import { audioFilename, mountRecorder } from "../recorder.js";
 import { $, busy, confirmDialog, html, icon, pageData, render, segmentSource, toast, toastError } from "../ui.js";
+import { createVideoCall } from "../videocall.js";
 
 /*
  * 講給 AI 聽（2026-12-02 Meeting 改版）：全螢幕「舞台」
  * - 左半邊：學生自己的視訊（只在自己的畫面，不錄影、不上傳）
- * - 右半邊：擬真的模擬觀眾，AI 生成的幾秒鐘影片循環播放（/static/media/audience.mp4，不用互動）；
- *   影片還沒放時，改用原本的課堂插畫
+ * - 右半邊：像視訊會議的 7 位模擬同學（videocall.js，2026-12-05）：有影片的同學播真人影片（聽講／舉手），
+ *   其他顯示鏡頭關閉的頭像；問答時發問的同學舉手、念題目時麥克風亮起
  * - 下方：麥克風、進度、講解完畢／問答進度；對話紀錄從右邊抽屜打開
  * - 只能用語音（取消文字輸入）；問答時聽眾 AI 用瀏覽器內建語音念出題目
  * - 開始前只簡短提示：好的教學要包含 Bloom 六個層次
  */
 
 const { taskId } = pageData();
-const AUDIENCE_VIDEO = "/static/media/audience.mp4";
 let sessionId = new URLSearchParams(location.search).get("session");
 let pollTimer = null;
 let chatOpen = false;
 
-// ---------- 模擬觀眾：影片（循環），沒有影片時用課堂插畫 ----------
+// ---------- 模擬觀眾：像視訊會議的 7 位同學（videocall.js） ----------
 
-const room = createClassroom();                  // 備案：影片載入失敗時顯示
+const call = createVideoCall();
 const audience = document.createElement("div");
 audience.className = "stage-audience";
-const audienceVideo = document.createElement("video");
-Object.assign(audienceVideo, { src: AUDIENCE_VIDEO, loop: true, muted: true, autoplay: true, playsInline: true });
-audienceVideo.setAttribute("aria-label", "模擬觀眾");
-audience.append(audienceVideo);
-audienceVideo.addEventListener("error", () => {
-  audienceVideo.remove();
-  audience.classList.add("fallback");
-  const slot = document.createElement("div");
-  audience.append(slot);
-  room.attach(slot);                             // attach 會把佔位元素換成課堂插畫
-});
-const ROOM_STATE = { recording: "listening", processing: "thinking", idle: "idle" };
-function audienceState(st) {
-  audience.dataset.state = st;                   // 影片上的小標示（聽你講／思考中）
-  if (audience.classList.contains("fallback")) room.setState(ROOM_STATE[st] || "idle");
+audience.setAttribute("aria-label", "模擬觀眾");
+audience.append(call.root);
+/** asker：問答時發問的座位（講解時是 null） */
+function audienceState(st, asker = null) {
+  audience.dataset.state = st;                   // 右下角的小標示（聽你講／思考中）
+  call.setState(st, asker);
 }
 
 // ---------- 學生視訊：只建一次，每次重畫後放回原位 ----------
@@ -75,7 +66,6 @@ function stopCamera() {
   camVideo.srcObject = null;
   cam.classList.remove("on");
   renderCamOff();
-  room.stopCamera();
 }
 window.addEventListener("pagehide", stopCamera);
 renderCamOff();
@@ -199,7 +189,7 @@ function stageView(s) {
   $("#cam-slot").append(cam);
   if (camStream) camVideo.play().catch(() => {});
   $("#audience-slot").append(audience);
-  audienceVideo.play?.().catch(() => {});
+  audience.querySelectorAll("video").forEach((v) => v.play?.().catch(() => {}));   // 搬動後影片要重新播放
   const chat = $("#chat");
   chat.scrollTop = chat.scrollHeight;
   bindStage(s);
@@ -242,7 +232,7 @@ function bindIntro() {
 }
 
 function bindTeaching(s) {
-  room.clearSeats();
+  call.speaking(false);
   audienceState("idle");
   mountRecorder($("#rec"), {
     idleText: s.segments.length ? "繼續講下一段，或按右邊「講解完畢」" : "按下麥克風開始講解",
@@ -272,15 +262,15 @@ function bindTeaching(s) {
 function bindQa(s) {
   const answered = s.answered || 0;
   const q = s.pending_question;
-  room.speak(askerSeat(answered));               // 備案的課堂插畫：發問的同學
-  audienceState("asking");
+  const asker = askerSeat(answered);             // 這題由哪位同學發問（第 1 題是 4 號同學）
+  audienceState("asking", asker);
   const host = $("#rec");
   mountRecorder(host, {
     idleText: "聽完題目後，按下麥克風回答",
     onState: (st) => {
       if (!document.contains(host)) return;      // 送出後畫面已換成下一題，舊的錄音元件不再改狀態
       if (st === "recording") speechSynthesis?.cancel();
-      audienceState(st === "idle" ? "asking" : st);
+      audienceState(st === "idle" ? "asking" : st, asker);
     },
     onRecorded: async (blob) => {
       const form = new FormData();
@@ -294,7 +284,8 @@ function bindQa(s) {
   });
   const read = () => {
     host.classList.add("speaking");
-    speak(q.question, () => host.classList.remove("speaking"));
+    call.speaking(true);
+    speak(q.question, () => { host.classList.remove("speaking"); call.speaking(false); });
   };
   $("#replay")?.addEventListener("click", read);
   if (spokenUpTo() < answered) {                 // 每題只自動念一次（重新整理不會再念）
