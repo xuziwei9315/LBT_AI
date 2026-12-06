@@ -108,8 +108,8 @@ export function mountRecorder(container, { onRecorded, idleText = "按下按鈕�
     onState?.("processing");
     btn.disabled = true;
     try {
-      await onRecorded(blob, seconds);
-      setIdle();
+      const msg = await onRecorded(blob, seconds);   // onRecorded 可以回傳一段文字，顯示在麥克風下面
+      setIdle(typeof msg === "string" ? msg : idleText);
       onState?.("idle");
     } catch (e) {
       setIdle(e?.message || "送出失敗，請再錄一次");

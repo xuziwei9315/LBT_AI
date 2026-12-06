@@ -97,8 +97,9 @@ function speak(text, onEnd) {
 }
 window.speechSynthesis?.getVoices();             // 有些瀏覽器要先叫一次才會載入語音清單
 
-// ---------- 最後一題的回答：先存在瀏覽器，按「送出並等待評分」才送（2026-12-06） ----------
-// 跳出「教學完成」光箱後直接關掉視窗＝還沒送出；同一台電腦、同一個瀏覽器再進來，會直接跳回光箱（不回到最後一題）。
+// ---------- 最後一題的回答：先存在瀏覽器，按右下角「完成所有教學，送出評分」才送（2026-12-06） ----------
+// 跟講解一樣：錄完不會馬上送，不滿意可以重錄；確定後按右下角按鈕送出。錄好但還沒送就關掉視窗，
+// 同一台電腦、同一個瀏覽器再進來，錄音還在、按鈕可以直接按。送出時辨識失敗（沒聽到聲音等）就丟掉這段、重錄。
 // 存在 IndexedDB（只在這台電腦的瀏覽器，不經過伺服器、不動資料庫）；換電腦或清除瀏覽器資料就要重新回答最後一題
 
 const IDB = { name: "s2l-teach", store: "final-answer" };
@@ -123,45 +124,10 @@ const saveFinal = (v) => idb("readwrite", (st) => st.put(v, finalKey()));
 const loadFinal = () => idb("readonly", (st) => st.get(finalKey()));
 const clearFinal = () => idb("readwrite", (st) => st.delete(finalKey()));
 
-/** 光箱只有「送出並等待評分」一個按鈕：Esc、點外面都關不掉，畫面其他按鈕也不能按（showModal） */
-function finalDialog(entry) {
-  const d = document.createElement("dialog");
-  d.className = "modal final-dialog";
-  render(d, html`<div class="modal-body" style="text-align:center">
-      <div class="file-icon" style="margin:0 auto 14px;background:var(--success-soft);color:var(--success);width:56px;height:56px;border-radius:50%">${icon("check")}</div>
-      <h2>教學完成，謝謝你的講解！</h2>
-      <p class="muted">問答已經全部回答完。按下方按鈕送出，評分 AI 就會開始評量你的教學。</p>
-      <p class="final-error" role="alert" style="color:var(--danger);margin-top:8px" hidden></p></div>
-    <div class="modal-actions" style="justify-content:center">
-      <button type="button" class="btn btn-primary btn-lg" data-busy="送出中…">${icon("check")}送出並等待評分</button></div>`);
-  document.body.append(d);
-  let done = false;
-  d.addEventListener("cancel", (e) => e.preventDefault());                 // Esc 不關閉
-  d.addEventListener("close", () => { if (!done) d.showModal(); });        // 萬一被瀏覽器強制關掉，再打開
-  const btn = d.querySelector("button");
-  const err = d.querySelector(".final-error");
-  btn.addEventListener("click", () => busy(btn, async () => {
-    err.hidden = true;
-    const form = new FormData();
-    form.append("audio", entry.blob, audioFilename(entry.blob));
-    let next;
-    try {
-      next = await postForm(`/api/v1/student/sessions/${sessionId}/qa/answer`, form);
-    } catch (e) {
-      // 已經送過（例如上次送出成功但畫面沒收到回應）：直接重新讀取，不算錯誤
-      // LISTENER_FAILED：回答已經存好，只是聽眾 AI 沒回應，也直接重新讀取
-      if (["ALREADY_ANSWERED", "NO_QUESTION", "LISTENER_FAILED"].includes(e?.code)) next = await get(`/api/v1/student/sessions/${sessionId}`).catch(() => null);
-      if (!next) { err.textContent = `${e?.message || "送出失敗"}，請再按一次。`; err.hidden = false; return; }
-    }
-    await clearFinal();
-    done = true;
-    d.close();
-    d.remove();
-    show(next);
-  }));
-  speechSynthesis?.cancel();
-  d.showModal();
-}
+// 送出最後一題時，錄音本身的問題（沒聽到聲音、空檔、太大、格式不對）：丟掉這段錄音，讓學生重錄
+const RECORDING_PROBLEMS = ["NO_SPEECH", "EMPTY", "TOO_LARGE", "BAD_AUDIO"];
+// 回答其實已經存好（上次送出成功但畫面沒收到回應、聽眾 AI 沒回應）或任務已結束：重新讀取畫面
+const RELOAD_CODES = ["ALREADY_ANSWERED", "NO_QUESTION", "LISTENER_FAILED", "TASK_ENDED", "WRONG_PHASE"];
 
 // ---------- 畫面 ----------
 
@@ -236,6 +202,8 @@ function stageView(s) {
       <div id="rec" class="dock-rec"></div>
       <div class="dock-side right">
         ${!qa ? html`<button class="btn btn-primary" id="to-qa" ${s.segments.length ? "" : "disabled"} data-busy="準備中…">${icon("check")}講解完畢，開始問答</button>`
+          : answered + 1 >= s.question_total
+          ? html`<button class="btn btn-primary" id="finish" disabled data-busy="送出評分中…" title="回答最後一題後才能按">${icon("check")}完成所有教學，送出評分</button>`
           : html`<div class="dock-progress">${Array.from({ length: s.question_total }, (_, i) => html`<span class="${i < answered ? "done" : i === answered ? "now" : ""}"></span>`)}</div>`}
       </div>
     </footer>
@@ -332,19 +300,25 @@ function bindQa(s) {
   const isLast = answered + 1 >= s.question_total;
   audienceState("asking", asker);
   const host = $("#rec");
-  mountRecorder(host, {
+  const finish = $("#finish");
+  const READY_TEXT = "已錄好最後一題。不滿意可以按麥克風重錄；確定後按右下角「完成所有教學，送出評分」";
+  let finalBlob = null;                          // 最後一題錄好、還沒送出的錄音
+  const setRecText = (t) => { const el = host.querySelector(".rec-state"); if (el) el.textContent = t; };
+
+  const rec = mountRecorder(host, {
     idleText: "聽完題目後，按下麥克風回答",
     onState: (st) => {
       if (!document.contains(host)) return;      // 送出後畫面已換成下一題，舊的錄音元件不再改狀態
       if (st === "recording") speechSynthesis?.cancel();
+      if (finish) finish.disabled = st !== "idle" || !finalBlob;   // 錄音中不能送出
       audienceState(st === "idle" ? "asking" : st, asker);
     },
     onRecorded: async (blob) => {
-      // 最後一題：停止錄音後先存在瀏覽器、跳出「教學完成」光箱，按「送出並等待評分」才送出（2026-12-06）
+      // 最後一題：錄完先存在瀏覽器，不馬上送；按右下角「完成所有教學，送出評分」才送（2026-12-06）
       if (isLast) {
+        finalBlob = blob;
         await saveFinal({ answered, blob });
-        finalDialog({ blob });
-        return;
+        return READY_TEXT;
       }
       const form = new FormData();
       form.append("audio", blob, audioFilename(blob));
@@ -368,12 +342,48 @@ function bindQa(s) {
     }
   };
   if (!isLast) { autoRead(); return; }
-  // 最後一題：上次已經錄好、跳過光箱但還沒送出（例如直接關掉視窗）→ 直接跳回光箱，不再念題目
+
+  finish.addEventListener("click", async () => {
+    if (!finalBlob) return;
+    const ok = await confirmDialog({ title: "完成所有教學？", ok: "送出評分",
+      body: "下一步將送出評分：評分 AI 會開始評量你的講解與回答，送出後就不能再修改。" });
+    if (!ok) return;
+    await busy(finish, async () => {
+      rec.setDisabled(true);
+      const form = new FormData();
+      form.append("audio", finalBlob, audioFilename(finalBlob));
+      try {
+        const r = await postForm(`/api/v1/student/sessions/${sessionId}/qa/answer`, form);
+        await clearFinal();
+        show(r);
+      } catch (err) {
+        if (RECORDING_PROBLEMS.includes(err?.code)) {          // 錄音本身有問題：丟掉，重錄最後一題
+          finalBlob = null;
+          await clearFinal();
+          setRecText(`${err.message}`);
+          toastError(err);
+        } else if (RELOAD_CODES.includes(err?.code)) {          // 已經送過、聽眾 AI 沒回應、任務已結束：重新讀取畫面
+          await clearFinal();
+          try { show(await get(`/api/v1/student/sessions/${sessionId}`)); } catch (e) { toastError(e); }
+        } else {                                                // 網路或語音辨識服務暫時失敗：錄音保留，可以再按一次
+          toastError(err);
+          setRecText(`${err?.message || "送出失敗"}。錄音還在，可以再按右下角送出，或按麥克風重錄`);
+        }
+      } finally {
+        if (document.contains(host)) rec.setDisabled(false);
+      }
+    });
+    if (document.contains(finish)) finish.disabled = !finalBlob;   // busy 結束會把按鈕打開，沒有錄音時要關回去
+  });
+
+  // 最後一題：上次已經錄好但還沒送出（例如直接關掉視窗）→ 錄音還在，按鈕可以直接按，不再念題目
   loadFinal().then((saved) => {
     if (!document.contains(host)) return;
     if (saved?.blob && saved.answered === answered) {
       markSpoken(answered);
-      finalDialog(saved);
+      finalBlob = saved.blob;
+      finish.disabled = false;
+      setRecText(READY_TEXT);
     } else autoRead();
   });
 }
