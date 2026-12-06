@@ -163,21 +163,26 @@ async function main() {
           taskId = String(saved.task_id);
           history.replaceState(null, "", `/teacher/tasks/${taskId}/edit`);
         }
-        // 「新帳號自動加入」（2026-12-06 起建立任務時就能勾）：有改才送，設定存在伺服器、不進資料庫
+        // 「新帳號自動加入」（2026-12-06 起建立任務時就能勾）：有改才送，設定存在伺服器、不進資料庫。
+        // 設定失敗不擋發布：先記下來，發布完再一起告訴老師（任務到底有沒有發布要說清楚）
         const auto = $("#auto-assign");
+        let autoErr = null;
         if (auto && !auto.disabled && auto.checked !== Boolean(task.auto_assign)) {
           try {
             await put(`/api/v1/teacher/tasks/${saved.task_id}/auto-assign`, { enabled: auto.checked });
             task.auto_assign = auto.checked;
-          } catch (err) {
-            throw new Error(`任務已儲存，但「新帳號自動加入」沒有設定成功：${err.message}（可以到任務頁右上再勾一次）`);
-          }
+          } catch (err) { autoErr = err; }
         }
+        const autoNote = autoErr ? `；「新帳號自動加入」也沒有設定成功（${autoErr.message}）` : "";
         if (action === "publish") {
           try { await post(`/api/v1/teacher/tasks/${saved.task_id}/publish`); }
           catch (err) {
-            throw new Error(`已儲存為草稿，但無法發布：${err.message.replace(/^任務設定不完整：/, "")}`);
+            throw new Error(`已儲存為草稿，但無法發布：${err.message.replace(/^任務設定不完整：/, "")}${autoNote}`);
           }
+        }
+        if (autoErr) {                       // 任務已存好（要發布的也發布了），只有自動加入沒設定成功
+          await confirmDialog({ title: "「新帳號自動加入」沒有設定成功", ok: "到任務頁", cancel: "關閉",
+            body: `任務已${action === "publish" ? "儲存並發布" : published ? "儲存" : "儲存為草稿"}，但「新帳號自動加入」沒有設定成功：${autoErr.message}。請到任務頁右上角再勾一次。` });
         }
         location.href = `/teacher/tasks/${saved.task_id}`;
       } catch (err) { toastError(err); }
