@@ -97,6 +97,72 @@ function speak(text, onEnd) {
 }
 window.speechSynthesis?.getVoices();             // 有些瀏覽器要先叫一次才會載入語音清單
 
+// ---------- 最後一題的回答：先存在瀏覽器，按「送出並等待評分」才送（2026-12-06） ----------
+// 跳出「教學完成」光箱後直接關掉視窗＝還沒送出；同一台電腦、同一個瀏覽器再進來，會直接跳回光箱（不回到最後一題）。
+// 存在 IndexedDB（只在這台電腦的瀏覽器，不經過伺服器、不動資料庫）；換電腦或清除瀏覽器資料就要重新回答最後一題
+
+const IDB = { name: "s2l-teach", store: "final-answer" };
+const finalKey = () => `session-${sessionId}`;
+function idb(mode, fn) {
+  return new Promise((resolve) => {
+    let req;
+    try { req = indexedDB.open(IDB.name, 1); } catch { resolve(null); return; }
+    req.onupgradeneeded = () => req.result.createObjectStore(IDB.store);
+    req.onerror = () => resolve(null);
+    req.onsuccess = () => {
+      const db = req.result;
+      try {
+        const r = fn(db.transaction(IDB.store, mode).objectStore(IDB.store));
+        r.onsuccess = () => { resolve(r.result ?? null); db.close(); };
+        r.onerror = () => { resolve(null); db.close(); };
+      } catch { resolve(null); db.close(); }
+    };
+  });
+}
+const saveFinal = (v) => idb("readwrite", (st) => st.put(v, finalKey()));
+const loadFinal = () => idb("readonly", (st) => st.get(finalKey()));
+const clearFinal = () => idb("readwrite", (st) => st.delete(finalKey()));
+
+/** 光箱只有「送出並等待評分」一個按鈕：Esc、點外面都關不掉，畫面其他按鈕也不能按（showModal） */
+function finalDialog(entry) {
+  const d = document.createElement("dialog");
+  d.className = "modal final-dialog";
+  render(d, html`<div class="modal-body" style="text-align:center">
+      <div class="file-icon" style="margin:0 auto 14px;background:var(--success-soft);color:var(--success);width:56px;height:56px;border-radius:50%">${icon("check")}</div>
+      <h2>教學完成，謝謝你的講解！</h2>
+      <p class="muted">問答已經全部回答完。按下方按鈕送出，評分 AI 就會開始評量你的教學。</p>
+      <p class="final-error" role="alert" style="color:var(--danger);margin-top:8px" hidden></p></div>
+    <div class="modal-actions" style="justify-content:center">
+      <button type="button" class="btn btn-primary btn-lg" data-busy="送出中…">${icon("check")}送出並等待評分</button></div>`);
+  document.body.append(d);
+  let done = false;
+  d.addEventListener("cancel", (e) => e.preventDefault());                 // Esc 不關閉
+  d.addEventListener("close", () => { if (!done) d.showModal(); });        // 萬一被瀏覽器強制關掉，再打開
+  const btn = d.querySelector("button");
+  const err = d.querySelector(".final-error");
+  btn.addEventListener("click", () => busy(btn, async () => {
+    err.hidden = true;
+    const form = new FormData();
+    form.append("audio", entry.blob, audioFilename(entry.blob));
+    let next;
+    try {
+      next = await postForm(`/api/v1/student/sessions/${sessionId}/qa/answer`, form);
+    } catch (e) {
+      // 已經送過（例如上次送出成功但畫面沒收到回應）：直接重新讀取，不算錯誤
+      // LISTENER_FAILED：回答已經存好，只是聽眾 AI 沒回應，也直接重新讀取
+      if (["ALREADY_ANSWERED", "NO_QUESTION", "LISTENER_FAILED"].includes(e?.code)) next = await get(`/api/v1/student/sessions/${sessionId}`).catch(() => null);
+      if (!next) { err.textContent = `${e?.message || "送出失敗"}，請再按一次。`; err.hidden = false; return; }
+    }
+    await clearFinal();
+    done = true;
+    d.close();
+    d.remove();
+    show(next);
+  }));
+  speechSynthesis?.cancel();
+  d.showModal();
+}
+
 // ---------- 畫面 ----------
 
 const BLOOM_HINT = html`好的教學要包含 Bloom 認知的六個層次：<b>記憶、理解、應用、分析、評鑑、創造</b>。
@@ -263,6 +329,7 @@ function bindQa(s) {
   const answered = s.answered || 0;
   const q = s.pending_question;
   const asker = askerSeat(answered);             // 這題由哪位同學發問（第 1 題是 4 號同學）
+  const isLast = answered + 1 >= s.question_total;
   audienceState("asking", asker);
   const host = $("#rec");
   mountRecorder(host, {
@@ -273,15 +340,11 @@ function bindQa(s) {
       audienceState(st === "idle" ? "asking" : st, asker);
     },
     onRecorded: async (blob) => {
-      // 最後一題：停止錄音後先跳出「教學完成」，按「送出並等待評分」才送出（2026-12-06）；
-      // 選「重新回答」或按 Esc 不送出，這題可以重錄
-      if (answered + 1 >= s.question_total) {
-        const ok = await confirmDialog({
-          title: "教學完成，謝謝你的講解！",
-          body: html`這是最後一題。送出後評分 AI 會開始評量你的教學，送出後就不能再修改。`,
-          ok: "送出並等待評分", cancel: "重新回答這一題",
-        });
-        if (!ok) throw new Error("還沒送出，請按麥克風重新回答這一題");
+      // 最後一題：停止錄音後先存在瀏覽器、跳出「教學完成」光箱，按「送出並等待評分」才送出（2026-12-06）
+      if (isLast) {
+        await saveFinal({ answered, blob });
+        finalDialog({ blob });
+        return;
       }
       const form = new FormData();
       form.append("audio", blob, audioFilename(blob));
@@ -298,10 +361,21 @@ function bindQa(s) {
     speak(q.question, () => { host.classList.remove("speaking"); call.speaking(false); });
   };
   $("#replay")?.addEventListener("click", read);
-  if (spokenUpTo() < answered) {                 // 每題只自動念一次（重新整理不會再念）
-    markSpoken(answered);
-    read();
-  }
+  const autoRead = () => {
+    if (spokenUpTo() < answered) {               // 每題只自動念一次（重新整理不會再念）
+      markSpoken(answered);
+      read();
+    }
+  };
+  if (!isLast) { autoRead(); return; }
+  // 最後一題：上次已經錄好、跳過光箱但還沒送出（例如直接關掉視窗）→ 直接跳回光箱，不再念題目
+  loadFinal().then((saved) => {
+    if (!document.contains(host)) return;
+    if (saved?.blob && saved.answered === answered) {
+      markSpoken(answered);
+      finalDialog(saved);
+    } else autoRead();
+  });
 }
 
 // 回答已存，但聽眾 AI 沒出下一題：重新整理畫面，顯示「重新出題」
