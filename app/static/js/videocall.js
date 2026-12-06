@@ -9,11 +9,12 @@ import { html, icon, render } from "./ui.js";
 import { seatName } from "./classroom.js";
 
 const MEDIA = "/static/media/audience";
-/** 座位（0 起算）→ 影片。之後有其他同學的影片，照這個格式加進來即可 */
-export const SEAT_MEDIA = {
-  3: { listen: `${MEDIA}/seat4-listen.gif`, raise: `${MEDIA}/seat4-raise.gif` },
-};
 const SEAT_COUNT = 7;
+/** 座位（0 起算）→ 影片；檔名用 1 起算的號碼（seat1 是 1 號同學）。要換某位同學，換掉檔案或改這裡即可 */
+export const SEAT_MEDIA = Object.fromEntries(Array.from({ length: SEAT_COUNT }, (_, i) => [i, {
+  listen: `${MEDIA}/seat${i + 1}-listen.gif`,
+  raise: `${MEDIA}/seat${i + 1}-raise.gif`,
+}]));
 const AVATAR_COLORS = ["#5b8def", "#e07a5f", "#3fa37a", "#c58bd6", "#f2b441", "#4fb3bf", "#8d99ae"];
 
 function mediaEl(src) {
