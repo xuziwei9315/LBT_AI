@@ -273,6 +273,16 @@ function bindQa(s) {
       audienceState(st === "idle" ? "asking" : st, asker);
     },
     onRecorded: async (blob) => {
+      // 最後一題：停止錄音後先跳出「教學完成」，按「送出並等待評分」才送出（2026-12-06）；
+      // 選「重新回答」或按 Esc 不送出，這題可以重錄
+      if (answered + 1 >= s.question_total) {
+        const ok = await confirmDialog({
+          title: "教學完成，謝謝你的講解！",
+          body: html`這是最後一題。送出後評分 AI 會開始評量你的教學，送出後就不能再修改。`,
+          ok: "送出並等待評分", cancel: "重新回答這一題",
+        });
+        if (!ok) throw new Error("還沒送出，請按麥克風重新回答這一題");
+      }
       const form = new FormData();
       form.append("audio", blob, audioFilename(blob));
       try {

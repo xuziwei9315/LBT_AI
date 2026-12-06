@@ -762,8 +762,11 @@ body:has(.tstage) .toasts { bottom: 110px; }
 .stage-caption .who .stage-icon-btn { width: 28px; height: 28px; margin-left: auto; }
 .stage-caption p { margin: 0; font-size: 15px; line-height: 1.6; }
 .stage-caption p.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.stage-caption.question { border-color: var(--primary); }
-.stage-caption.question p { font-size: clamp(16px, 1.6vw, 21px); font-weight: 600; }
+/* 同學發問的題目框：2026-12-06 整體縮成原本約 0.8（字、內距、按鈕），格子多一點高度 */
+.stage-caption.question { border-color: var(--primary); padding: 10px 13px; border-radius: 12px; }
+.stage-caption.question .who { font-size: 11px; margin-bottom: 3px; }
+.stage-caption.question .who .stage-icon-btn { width: 24px; height: 24px; }
+.stage-caption.question p { font-size: clamp(13px, 1.28vw, 17px); line-height: 1.55; font-weight: 600; }
 .stage-caption.muted-caption { text-align: center; color: var(--stage-text-2); }
 .stage-chat { position: absolute; top: 14px; right: 16px; bottom: 14px; width: min(380px, calc(100% - 32px)); display: flex; flex-direction: column;
   background: var(--surface); color: var(--text); border-radius: 16px; box-shadow: var(--shadow-lg); padding: 12px;
