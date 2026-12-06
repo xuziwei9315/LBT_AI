@@ -22,3 +22,8 @@ audience_ai/
 scoring_ai/
 .env.bak
 .env.bak-*
+
+# 金鑰檔（例如 本系統.env）一律不進 Git；.env.example 不受影響
+*.env
+# 同學動畫的原始影片（約 93 MB），自己保留，不進 Git
+student_video/
