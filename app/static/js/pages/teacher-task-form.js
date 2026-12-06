@@ -84,6 +84,12 @@ async function main() {
               <span class="avatar">${s.name.slice(0, 1)}</span><span class="grow"><strong>${s.name}</strong>
               <span class="faint"> ${s.account}</span></span>${startedS.has(s.user_id) ? html`<span class="badge plain" title="已經開始，不能取消指派">已開始</span>` : ""}</label>`)}</div>`
           : emptyState("沒有學生帳號", "學生帳號由管理者建立。")}
+          <label class="row auto-assign-row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:nowrap;cursor:pointer;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+            <span><strong>新帳號自動加入</strong>
+              <span class="faint small" style="display:block;margin-top:2px">受試者在登入頁建立帳號後，自動指派這個任務，不用一個一個加（任務頁右上也可以再改）</span></span>
+            <input type="checkbox" id="auto-assign" ${task.auto_assign ? "checked" : ""} ${task.status === "已結束" ? "disabled" : ""}
+              style="width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--primary)" aria-label="新建立的學生帳號自動加入這個任務">
+          </label>
         </div>
       </div>
 
@@ -154,6 +160,16 @@ async function main() {
         if (!taskId) {                       // 新建後改成編輯模式，避免再按一次又建立一個
           taskId = String(saved.task_id);
           history.replaceState(null, "", `/teacher/tasks/${taskId}/edit`);
+        }
+        // 「新帳號自動加入」（2026-12-06 起建立任務時就能勾）：有改才送，設定存在伺服器、不進資料庫
+        const auto = $("#auto-assign");
+        if (auto && !auto.disabled && auto.checked !== Boolean(task.auto_assign)) {
+          try {
+            await put(`/api/v1/teacher/tasks/${saved.task_id}/auto-assign`, { enabled: auto.checked });
+            task.auto_assign = auto.checked;
+          } catch (err) {
+            throw new Error(`任務已儲存，但「新帳號自動加入」沒有設定成功：${err.message}（可以到任務頁右上再勾一次）`);
+          }
         }
         if (action === "publish") {
           try { await post(`/api/v1/teacher/tasks/${saved.task_id}/publish`); }
