@@ -84,16 +84,18 @@ async function main() {
               <span class="avatar">${s.name.slice(0, 1)}</span><span class="grow"><strong>${s.name}</strong>
               <span class="faint"> ${s.account}</span></span>${startedS.has(s.user_id) ? html`<span class="badge plain" title="已經開始，不能取消指派">已開始</span>` : ""}</label>`)}</div>`
           : emptyState("沒有學生帳號", "學生帳號由管理者建立。")}
-          <label class="row auto-assign-row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:nowrap;cursor:pointer;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
-            <span><strong>新帳號自動加入</strong>
-              <span class="faint small" style="display:block;margin-top:2px">受試者在登入頁建立帳號後，自動指派這個任務，不用一個一個加（任務頁右上也可以再改）</span></span>
-            <input type="checkbox" id="auto-assign" ${task.auto_assign ? "checked" : ""} ${task.status === "已結束" ? "disabled" : ""}
-              style="width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--primary)" aria-label="新建立的學生帳號自動加入這個任務">
-          </label>
         </div>
       </div>
 
       <div class="stack" style="position:sticky;top:80px">
+        <div class="card">
+          <label class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:nowrap;cursor:pointer">
+            <span><strong>新帳號自動加入</strong>
+              <span class="faint small" style="display:block;margin-top:2px">受試者在登入頁建立帳號後，自動指派這個任務，不用一個一個加</span></span>
+            <input type="checkbox" id="auto-assign" ${task.auto_assign ? "checked" : ""} ${task.status === "已結束" ? "disabled" : ""}
+              style="width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--primary)" aria-label="新建立的學生帳號自動加入這個任務">
+          </label>
+        </div>
         <div class="card stack">
           <h2>聽眾 AI 提問</h2>
           <p class="faint">學生講解完後，聽眾 AI 依這裡的題數提問。</p>
