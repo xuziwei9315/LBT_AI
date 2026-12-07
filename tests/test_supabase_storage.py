@@ -8,10 +8,11 @@ import pytest
 
 from app.adapters.supabase_storage import SupabaseStorage, remote_name
 
-BUCKET = "s2l-files"
+BUCKETS = ("handouts", "materials")
 
 
 class FakeSupabase:
+    """objects 的 key 是「bucket/物件名稱」。"""
     def __init__(self):
         self.objects: dict[str, bytes] = {}
         self.calls: list[str] = []
@@ -20,14 +21,15 @@ class FakeSupabase:
         assert req.headers["Authorization"] == "Bearer service-key"
         path = unquote(req.url.path)
         self.calls.append(f"{req.method} {path}")
-        for p in (f"/storage/v1/object/authenticated/{BUCKET}/", f"/storage/v1/object/{BUCKET}/"):
-            if path.startswith(p):
-                name = path[len(p):]
-                break
-        else:
-            name = None
-        if req.method == "POST" and path == f"/storage/v1/object/list/{BUCKET}":
-            prefix = json.loads(req.content)["prefix"].rstrip("/") + "/"
+        name = None
+        for b in BUCKETS:
+            for p in (f"/storage/v1/object/authenticated/{b}/", f"/storage/v1/object/{b}/"):
+                if path.startswith(p):
+                    name = f"{b}/{path[len(p):]}"
+        if req.method == "POST" and path.startswith("/storage/v1/object/list/"):
+            b = path.rsplit("/", 1)[1]
+            assert b in BUCKETS
+            prefix = f"{b}/" + json.loads(req.content)["prefix"].rstrip("/") + "/"
             out, seen = [], set()
             for n in self.objects:
                 if n.startswith(prefix):
@@ -38,9 +40,10 @@ class FakeSupabase:
                     seen.add(head)
                     out.append({"name": head, "id": "x" if "/" not in rest else None})
             return httpx.Response(200, json=out)
-        if req.method == "DELETE" and path == f"/storage/v1/object/{BUCKET}":
+        if req.method == "DELETE" and path.rsplit("/", 1)[1] in BUCKETS and path.count("/") == 4:
+            b = path.rsplit("/", 1)[1]
             for n in json.loads(req.content)["prefixes"]:
-                self.objects.pop(n, None)
+                self.objects.pop(f"{b}/{n}", None)
             return httpx.Response(200, json=[])
         if req.method == "POST" and name is not None:
             assert req.headers.get("x-upsert") == "true"
@@ -61,14 +64,14 @@ def fake():
 
 def make(fake, tmp_path, sub="a"):
     client = httpx.Client(transport=httpx.MockTransport(fake.handler))
-    return SupabaseStorage(tmp_path / sub, "https://proj.supabase.co", "service-key", BUCKET, client=client)
+    return SupabaseStorage(tmp_path / sub, "https://proj.supabase.co", "service-key", "materials", client=client)
 
 
 def test_upload_then_restart_downloads(fake, tmp_path):
     s = make(fake, tmp_path, "first")
     key = "handouts/2/1/v1_光合作用講稿.pptx"
     assert s.save_stream(key, io.BytesIO(b"hello"), 100) == 5
-    assert remote_name(key) in fake.objects
+    assert "handouts/" + remote_name("2/1/v1_光合作用講稿.pptx") in fake.objects    # 存進 handouts bucket
 
     # 模擬重啟：本機快取是空的，要從雲端下載回來
     s2 = make(fake, tmp_path, "second")
@@ -93,7 +96,7 @@ def test_sync_after_direct_write(fake, tmp_path):
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text("[11]", encoding="utf-8")
     s.sync(key)
-    assert fake.objects[key] == b"[11]"
+    assert fake.objects["materials/_system/settings/auto_assign_tasks.json"] == b"[11]"
     assert make(fake, tmp_path, "other").local_path(key).read_text(encoding="utf-8") == "[11]"
 
 
@@ -113,7 +116,7 @@ def test_delete_folder(fake, tmp_path):
     s.sync("materials/7/ai_notes.json")
     s.save_stream("materials/8/keep.pdf", io.BytesIO(b"keep"), 100)
     s.delete("materials/7")
-    assert set(fake.objects) == {"materials/8/keep.pdf"}
+    assert set(fake.objects) == {"materials/8/keep.pdf"}      # bucket materials 裡的 8/keep.pdf
     assert not s.local.local_path("materials/7").exists()
 
 
@@ -136,3 +139,12 @@ def test_container_requires_settings(monkeypatch):
         monkeypatch.delenv("STORAGE_MODE")
         get_settings.cache_clear()
         container.storage.cache_clear()
+
+
+def test_bucket_mapping(fake, tmp_path):
+    s = make(fake, tmp_path)
+    assert s._locate("handouts/2/1/a.pdf") == ("handouts", "2/1/a.pdf")
+    assert s._locate("materials/9/ai_notes.json") == ("materials", "9/ai_notes.json")
+    assert s._locate("settings/auto_assign_tasks.json") == ("materials", "_system/settings/auto_assign_tasks.json")
+    s.delete("handouts")                  # 不會刪整個 bucket
+    assert not any(c.startswith("DELETE") for c in fake.calls)

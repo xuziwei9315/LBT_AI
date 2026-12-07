@@ -33,7 +33,9 @@ class Settings(BaseSettings):
     storage_mode: str = "local"
     supabase_url: str = ""                  # 例如 https://xxxx.supabase.co
     supabase_service_key: str = ""          # Supabase 的 service_role 金鑰（只放環境變數，不進 Git）
-    supabase_bucket: str = "s2l-files"      # 要先在 Supabase 建好這個私有 bucket
+    # 路徑開頭是這些名稱的檔案存進同名 bucket（資料庫負責人已建好的私有 bucket：handouts、materials）
+    supabase_buckets: str = "handouts,materials"
+    supabase_bucket: str = "materials"      # 其他檔案（settings/ 等）放這個 bucket 的 _system/ 底下
 
     # 可替換的外部模組（見 app/container.py）
     auth_mode: str = "local"                # local：本機帳號密碼登入；mock：只有測試身分（自動測試用）；http：外部登入服務

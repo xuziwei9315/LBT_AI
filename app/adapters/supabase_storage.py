@@ -3,6 +3,12 @@
 為什麼：Render 免費方案沒有永久硬碟，閒置休眠或重新部署後本機檔案會清空（學生的教學教材、
 settings/auto_assign_tasks.json、影片 AI 筆記）。改成存在 Supabase Storage，伺服器重啟也不會不見。
 
+用資料庫負責人已建好的私有 bucket（2026-12-08 確認，都是空的）：
+- handouts/…  → bucket「handouts」（學生的教學教材），物件路徑去掉開頭的 handouts/
+- materials/… → bucket「materials」（老師的學習教材 PDF、影片 AI 筆記）
+- 其他（settings/auto_assign_tasks.json）→ bucket「materials」的 _system/ 底下
+bucket 名稱可用 SUPABASE_BUCKETS 改（逗號分隔），其他檔案放哪個 bucket 用 SUPABASE_BUCKET 改。
+
 做法：本機資料夾（STORAGE_DIR）當快取，程式其他地方照樣用 local_path() 拿到本機路徑。
 - save_stream：先寫本機，再上傳。
 - local_path：本機沒有就從 Supabase 下載回來。
@@ -34,21 +40,31 @@ def remote_name(key: str) -> str:
 
 class SupabaseStorage:
     def __init__(self, cache_root: Path, url: str, service_key: str, bucket: str,
-                 client: httpx.Client | None = None, timeout: float = 120.0):
+                 client: httpx.Client | None = None, timeout: float = 120.0,
+                 buckets: tuple[str, ...] = ("handouts", "materials")):
         if not url or not service_key or not bucket:
             raise RuntimeError("STORAGE_MODE=supabase 需要 SUPABASE_URL、SUPABASE_SERVICE_KEY、SUPABASE_BUCKET")
         self.local = LocalStorage(cache_root)
         self.base = url.rstrip("/") + "/storage/v1"
-        self.bucket = bucket
+        self.bucket = bucket                  # 不屬於 buckets 的檔案放這裡（_system/ 底下）
+        self.buckets = set(buckets)
         self.http = client or httpx.Client(timeout=timeout)
         self.headers = {"Authorization": f"Bearer {service_key}", "apikey": service_key}
         self._miss: dict[str, float] = {}
         self._lock = threading.Lock()
 
     # ---- 雲端 ----
+    def _locate(self, key: str) -> tuple[str, str]:
+        """key → (bucket, bucket 裡的路徑)。"""
+        head, _, rest = key.strip("/").partition("/")
+        if head in self.buckets:
+            return head, rest
+        return self.bucket, f"_system/{key.strip('/')}"
+
     def _obj_url(self, key: str, authenticated: bool = False) -> str:
+        bucket, path = self._locate(key)
         mid = "object/authenticated" if authenticated else "object"
-        return f"{self.base}/{mid}/{self.bucket}/{quote(remote_name(key), safe='/')}"
+        return f"{self.base}/{mid}/{bucket}/{quote(remote_name(path), safe='/')}"
 
     def _upload(self, key: str, path: Path) -> None:
         with open(path, "rb") as f:
@@ -80,12 +96,12 @@ class SupabaseStorage:
             log.warning("連不上 Supabase Storage，%s 先當作沒有：%s", key, e)
             return False
 
-    def _list(self, prefix: str) -> list[str]:
-        """prefix 底下所有物件（遞迴），回傳雲端名稱。"""
+    def _list(self, bucket: str, prefix: str) -> list[str]:
+        """bucket 裡 prefix 底下所有物件（遞迴），回傳雲端名稱。"""
         names, folders = [], [remote_name(prefix)]
         while folders:
             folder = folders.pop()
-            r = self.http.post(f"{self.base}/object/list/{self.bucket}", headers=self.headers,
+            r = self.http.post(f"{self.base}/object/list/{bucket}", headers=self.headers,
                                json={"prefix": folder, "limit": 1000, "offset": 0})
             if r.status_code != 200:
                 break
@@ -126,8 +142,11 @@ class SupabaseStorage:
         else:
             path.unlink(missing_ok=True)
         try:
-            names = [remote_name(key)] + self._list(key)
-            r = self.http.request("DELETE", f"{self.base}/object/{self.bucket}", headers=self.headers,
+            bucket, path = self._locate(key)
+            if not path:                      # 不刪整個 bucket
+                return
+            names = [remote_name(path)] + self._list(bucket, path)
+            r = self.http.request("DELETE", f"{self.base}/object/{bucket}", headers=self.headers,
                                   json={"prefixes": names})
             if r.status_code >= 300:
                 log.warning("刪除 Supabase Storage 的 %s 失敗（%s）", key, r.status_code)
