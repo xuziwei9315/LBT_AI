@@ -44,6 +44,10 @@ class SupabaseStorage:
                  buckets: tuple[str, ...] = ("handouts", "materials")):
         if not url or not service_key or not bucket:
             raise RuntimeError("STORAGE_MODE=supabase 需要 SUPABASE_URL、SUPABASE_SERVICE_KEY、SUPABASE_BUCKET")
+        if not service_key.isascii() or any(c.isspace() for c in service_key):
+            # 2026-12-08 實際遇到：從 Supabase 畫面複製到被遮住的金鑰（後半是 •），送出時整個伺服器啟動失敗
+            raise RuntimeError("SUPABASE_SERVICE_KEY 格式不對（含非英數字或空白，可能複製到畫面上遮住的版本），"
+                               "請用 Supabase 金鑰旁的複製按鈕重新複製")
         self.local = LocalStorage(cache_root)
         self.base = url.rstrip("/") + "/storage/v1"
         self.bucket = bucket                  # 不屬於 buckets 的檔案放這裡（_system/ 底下）
@@ -95,8 +99,8 @@ class SupabaseStorage:
                         out.write(chunk)
                 tmp.replace(path)
                 return True
-        except httpx.HTTPError as e:
-            log.warning("連不上 Supabase Storage，%s 先當作沒有：%s", key, e)
+        except Exception as e:            # 連不上或設定有誤：當作沒有，不讓頁面出錯
+            log.warning("從 Supabase Storage 讀 %s 失敗，先當作沒有：%s", key, e)
             return False
 
     def _list(self, bucket: str, prefix: str) -> list[str]:
@@ -124,8 +128,8 @@ class SupabaseStorage:
                     log.info("Supabase Storage 檢查：bucket %s 可以存取", b)
                     continue
                 log.error("Supabase Storage 檢查：bucket %s 存取失敗（%s）：%s", b, r.status_code, r.text[:200])
-            except httpx.HTTPError as e:
-                log.error("Supabase Storage 檢查：連不上（%s）", e)
+            except Exception as e:            # 不論什麼錯誤都不擋啟動
+                log.error("Supabase Storage 檢查：bucket %s 連不上或設定有誤（%s）", b, e)
             ok = False
         return ok
 
@@ -169,6 +173,6 @@ class SupabaseStorage:
                                   json={"prefixes": names})
             if r.status_code >= 300:
                 log.warning("刪除 Supabase Storage 的 %s 失敗（%s）", key, r.status_code)
-        except httpx.HTTPError as e:
-            log.warning("刪除 Supabase Storage 的 %s 時連不上：%s", key, e)
+        except Exception as e:
+            log.warning("刪除 Supabase Storage 的 %s 時出錯：%s", key, e)
         self._miss[key] = time.monotonic()

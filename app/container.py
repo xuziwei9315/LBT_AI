@@ -1,4 +1,5 @@
 """依設定選擇各 port 的實作。要換成正式版本時，只改這個檔案與 .env。"""
+import logging
 from functools import lru_cache
 
 from fastapi import Depends, Request
@@ -67,8 +68,13 @@ def storage() -> FileStorage:
     s = get_settings()
     if s.storage_mode == "supabase":
         from app.adapters.supabase_storage import SupabaseStorage
-        return SupabaseStorage(s.storage_dir, s.supabase_url, s.supabase_service_key, s.supabase_bucket,
-                               buckets=tuple(b.strip() for b in s.supabase_buckets.split(",") if b.strip()))
+        try:
+            return SupabaseStorage(s.storage_dir, s.supabase_url, s.supabase_service_key, s.supabase_bucket,
+                                   buckets=tuple(b.strip() for b in s.supabase_buckets.split(",") if b.strip()))
+        except RuntimeError as e:
+            # 設定有誤時退回本機儲存，系統照常運作（檔案暫存本機，重啟會清空），錯誤寫進紀錄
+            logging.getLogger(__name__).error("Supabase Storage 設定有誤，暫時改用本機儲存：%s", e)
+            return LocalStorage(s.storage_dir)
     if s.storage_mode != "local":
         raise RuntimeError(f"STORAGE_MODE 只能是 local 或 supabase，現在是 {s.storage_mode!r}")
     return LocalStorage(s.storage_dir)

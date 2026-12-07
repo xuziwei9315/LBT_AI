@@ -127,20 +127,28 @@ def test_remote_name_ascii_unchanged():
     assert remote_name("handouts/1/2/v1_講稿.pptx").isascii()
 
 
-def test_container_requires_settings(monkeypatch):
+def test_masked_key_rejected(tmp_path):
+    with pytest.raises(RuntimeError):
+        SupabaseStorage(tmp_path, "https://proj.supabase.co", "sb_secret_abc••••", "materials")
+
+
+def test_container_falls_back_to_local(monkeypatch):
     from app import container
+    from app.adapters.local_storage import LocalStorage
     from app.config import get_settings
     monkeypatch.setenv("STORAGE_MODE", "supabase")
-    monkeypatch.setenv("SUPABASE_URL", "")
+    monkeypatch.setenv("SUPABASE_URL", "https://proj.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_KEY", "sb_secret_abc••")
     get_settings.cache_clear()
     container.storage.cache_clear()
     try:
-        with pytest.raises(RuntimeError):
-            container.storage()
+        assert isinstance(container.storage(), LocalStorage)
     finally:
-        monkeypatch.delenv("STORAGE_MODE")
+        for k in ("STORAGE_MODE", "SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
+            monkeypatch.delenv(k)
         get_settings.cache_clear()
         container.storage.cache_clear()
+
 
 
 def test_bucket_mapping(fake, tmp_path):

@@ -16,6 +16,7 @@
 - 設定：`SUPABASE_BUCKETS`（預設 `handouts,materials`）、`SUPABASE_BUCKET`（其他檔案放哪個，預設 `materials`）
 - 注意：這兩個 bucket 的檔案上限是預設 50 MB，程式的教學教材上限是 100 MB。切換時請負責人調高 `handouts` 的上限，或在 Render 設 `MAX_DOCUMENT_MB=50`
 - 仍預設 `STORAGE_MODE=local`，線上行為不變。測試 100 項通過
+- 修正（同日）：貼到畫面上遮住的金鑰（後半是 •）時伺服器啟動失敗。現在金鑰格式不對會寫錯誤紀錄並**退回本機儲存**，讀取失敗一律當作沒有檔案，自我檢查任何錯誤都不擋啟動
 - 啟動時自我檢查（`STORAGE_MODE=supabase` 才有）：逐一列出 bucket，Render Logs 會出現「Supabase Storage 檢查：bucket … 可以存取」或「存取失敗（狀態碼）」；失敗不擋啟動
 - 金鑰兩種格式都可用：新版 `sb_secret_…` 只放 `apikey` 標頭；舊版 service_role（JWT，`eyJ…`）另外放 `Authorization`。測試 101 項通過
 
