@@ -11,6 +11,10 @@
 - 待續／注意：下一步、還沒完成的、換電腦要做的事（可省略）
 ```
 
+## 2026-12-08（部署 Render）
+- 新增 `render.yaml`（Render Blueprint）：照交接說明第三節 B 設定 Starter 方案＋1 GB 永久硬碟（`/var/data`）、新加坡區、Python 3.13.9、`APP_ENV=production`、`STORAGE_DIR`／`LOG_DIR` 放永久硬碟；`SECRET_KEY`、`INTEGRATION_API_KEY` 由 Render 自動產生；`DATABASE_URL` 與三把 AI 金鑰設為 `sync: false`，建立時在 Render 畫面填入，不進 Git
+- 部署前在本機用正式環境設定測過：pytest 92 項全過、`/login` 回 200 且沒有測試身分按鈕
+
 ## 2026-12-06（交接上傳 GitHub）
 - 交接說明改為 `交接說明1206.md`（第二位同學更新的版本），取代舊的 `交接說明.md`
 - `.gitignore` 加上 `*.env`（金鑰檔如 `本系統.env`）與 `student_video/`（原始影片），避免誤傳

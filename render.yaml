@@ -1,0 +1,66 @@
+# Render 部署設定（Blueprint）。設定依據：交接說明1206.md 第三節 B。
+# 金鑰（sync: false）不寫在這裡：建立服務時在 Render 畫面上自己填，不進 Git。
+services:
+  - type: web
+    name: lbt-ai
+    runtime: python
+    plan: starter            # 要掛永久硬碟一定要付費方案（免費方案重啟會清空上傳的檔案）
+    region: singapore        # 離 Supabase（東京）與使用者最近
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /login
+    autoDeploy: true
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.9
+      - key: APP_ENV
+        value: production
+      - key: TEST_LOGIN
+        value: "false"
+      - key: STORAGE_DIR
+        value: /var/data/storage
+      - key: LOG_DIR
+        value: /var/data/logs
+      # 服務建立後若 Render 給的網址不同，到 Environment 改成實際網址
+      - key: PUBLIC_BASE_URL
+        value: https://lbt-ai.onrender.com
+      - key: AUTH_MODE
+        value: local
+      - key: STT_MODE
+        value: groq
+      - key: LISTENER_MODE
+        value: audience_ai
+      - key: EVALUATOR_MODE
+        value: scoring_ai
+      - key: TRANSCRIPT_CLEAN_MODE
+        value: llm
+      - key: SCORING_MODEL
+        value: gemini-3.5-flash-lite
+      - key: VIDEO_COMPLETE_RATIO
+        value: "0.8"
+      - key: MAX_PLAYBACK_RATE
+        value: "2.0"
+      - key: YOUTUBE_CHECK
+        value: "true"
+      - key: AI_TIMEOUT_MIN
+        value: "10"
+      - key: IDLE_MINUTES
+        value: "60"
+      # Render 自動產生隨機長字串
+      - key: SECRET_KEY
+        generateValue: true
+      - key: INTEGRATION_API_KEY
+        generateValue: true
+      # 以下是機密：建立時在 Render 畫面填入（值在私下交接的 本系統.env）
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: LISTENER_GEMINI_API_KEY
+        sync: false
+      - key: SCORING_GEMINI_API_KEY
+        sync: false
