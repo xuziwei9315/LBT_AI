@@ -4,16 +4,14 @@ services:
   - type: web
     name: lbt-ai
     runtime: python
-    plan: starter            # 要掛永久硬碟一定要付費方案（免費方案重啟會清空上傳的檔案）
+    # 免費方案（2026-12-08 決定）：閒置 15 分鐘會休眠；沒有永久硬碟，重新部署或重啟後上傳的檔案、
+    # storage/settings（新帳號自動加入）、logs 都會清空。要保留就改成 plan: starter 並加回 disk（掛 /var/data）
+    plan: free
     region: singapore        # 離 Supabase（東京）與使用者最近
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /login
     autoDeploy: true
-    disk:
-      name: data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.9
@@ -22,9 +20,9 @@ services:
       - key: TEST_LOGIN
         value: "false"
       - key: STORAGE_DIR
-        value: /var/data/storage
+        value: storage
       - key: LOG_DIR
-        value: /var/data/logs
+        value: logs
       # 服務建立後若 Render 給的網址不同，到 Environment 改成實際網址
       - key: PUBLIC_BASE_URL
         value: https://lbt-ai.onrender.com

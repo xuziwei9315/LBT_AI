@@ -13,6 +13,7 @@
 
 ## 2026-12-08（部署 Render）
 - 新增 `render.yaml`（Render Blueprint）：照交接說明第三節 B 設定 Starter 方案＋1 GB 永久硬碟（`/var/data`）、新加坡區、Python 3.13.9、`APP_ENV=production`、`STORAGE_DIR`／`LOG_DIR` 放永久硬碟；`SECRET_KEY`、`INTEGRATION_API_KEY` 由 Render 自動產生；`DATABASE_URL` 與三把 AI 金鑰設為 `sync: false`，建立時在 Render 畫面填入，不進 Git
+- 改用**免費方案**（不綁卡）：拿掉永久硬碟，`STORAGE_DIR`／`LOG_DIR` 用專案內的 `storage`、`logs`。注意：閒置 15 分鐘會休眠（下一個人要等約 1 分鐘）；重新部署或重啟後，學生上傳的教學教材、「新帳號自動加入」設定、紀錄檔都會清空（資料庫在 Supabase 不受影響）
 - 部署前在本機用正式環境設定測過：pytest 92 項全過、`/login` 回 200 且沒有測試身分按鈕
 
 ## 2026-12-06（交接上傳 GitHub）
