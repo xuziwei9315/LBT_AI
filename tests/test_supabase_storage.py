@@ -13,12 +13,14 @@ BUCKETS = ("handouts", "materials")
 
 class FakeSupabase:
     """objects 的 key 是「bucket/物件名稱」。"""
-    def __init__(self):
+    def __init__(self, key="sb_secret_test"):
+        self.key = key
         self.objects: dict[str, bytes] = {}
         self.calls: list[str] = []
 
     def handler(self, req: httpx.Request) -> httpx.Response:
-        assert req.headers["Authorization"] == "Bearer service-key"
+        assert req.headers["apikey"] == self.key
+        assert req.headers.get("Authorization") == (f"Bearer {self.key}" if self.key.startswith("eyJ") else None)
         path = unquote(req.url.path)
         self.calls.append(f"{req.method} {path}")
         name = None
@@ -64,7 +66,7 @@ def fake():
 
 def make(fake, tmp_path, sub="a"):
     client = httpx.Client(transport=httpx.MockTransport(fake.handler))
-    return SupabaseStorage(tmp_path / sub, "https://proj.supabase.co", "service-key", "materials", client=client)
+    return SupabaseStorage(tmp_path / sub, "https://proj.supabase.co", fake.key, "materials", client=client)
 
 
 def test_upload_then_restart_downloads(fake, tmp_path):
@@ -148,3 +150,10 @@ def test_bucket_mapping(fake, tmp_path):
     assert s._locate("settings/auto_assign_tasks.json") == ("materials", "_system/settings/auto_assign_tasks.json")
     s.delete("handouts")                  # 不會刪整個 bucket
     assert not any(c.startswith("DELETE") for c in fake.calls)
+
+
+def test_legacy_jwt_key_sends_authorization(tmp_path):
+    fake = FakeSupabase(key="eyJhbGciOiJIUzI1NiJ9.test.sig")
+    s = make(fake, tmp_path)
+    s.save_stream("materials/1/a.pdf", io.BytesIO(b"x"), 10)
+    assert "materials/1/a.pdf" in fake.objects

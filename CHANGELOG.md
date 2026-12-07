@@ -16,6 +16,7 @@
 - 設定：`SUPABASE_BUCKETS`（預設 `handouts,materials`）、`SUPABASE_BUCKET`（其他檔案放哪個，預設 `materials`）
 - 注意：這兩個 bucket 的檔案上限是預設 50 MB，程式的教學教材上限是 100 MB。切換時請負責人調高 `handouts` 的上限，或在 Render 設 `MAX_DOCUMENT_MB=50`
 - 仍預設 `STORAGE_MODE=local`，線上行為不變。測試 100 項通過
+- 金鑰兩種格式都可用：新版 `sb_secret_…` 只放 `apikey` 標頭；舊版 service_role（JWT，`eyJ…`）另外放 `Authorization`。測試 101 項通過
 
 ## 2026-12-08（檔案改存 Supabase Storage，可切換）
 - 新增 `app/adapters/supabase_storage.py`：`STORAGE_MODE=supabase` 時，上傳的檔案、`settings/auto_assign_tasks.json`、影片 AI 筆記存到 Supabase Storage（私有 bucket，預設 `s2l-files`），本機 `STORAGE_DIR` 只當快取，重啟後自動下載回來。原因：Render 免費方案沒有永久硬碟，休眠或重新部署會清空檔案

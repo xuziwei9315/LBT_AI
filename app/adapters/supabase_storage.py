@@ -49,7 +49,10 @@ class SupabaseStorage:
         self.bucket = bucket                  # 不屬於 buckets 的檔案放這裡（_system/ 底下）
         self.buckets = set(buckets)
         self.http = client or httpx.Client(timeout=timeout)
-        self.headers = {"Authorization": f"Bearer {service_key}", "apikey": service_key}
+        # 新版金鑰（sb_secret_…）只放 apikey 標頭；舊版 service_role 是 JWT（eyJ…），兩個標頭都放
+        self.headers = {"apikey": service_key}
+        if service_key.startswith("eyJ"):
+            self.headers["Authorization"] = f"Bearer {service_key}"
         self._miss: dict[str, float] = {}
         self._lock = threading.Lock()
 
