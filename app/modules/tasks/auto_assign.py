@@ -42,6 +42,8 @@ def _save(ids: set[int]) -> None:
     path = _path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(sorted(ids)), encoding="utf-8")
+    from app import container
+    container.storage().sync(_KEY)
 
 
 def is_on(task_id: int) -> bool:

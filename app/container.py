@@ -64,7 +64,13 @@ def material_reader():
 
 @lru_cache
 def storage() -> FileStorage:
-    return LocalStorage(get_settings().storage_dir)
+    s = get_settings()
+    if s.storage_mode == "supabase":
+        from app.adapters.supabase_storage import SupabaseStorage
+        return SupabaseStorage(s.storage_dir, s.supabase_url, s.supabase_service_key, s.supabase_bucket)
+    if s.storage_mode != "local":
+        raise RuntimeError(f"STORAGE_MODE 只能是 local 或 supabase，現在是 {s.storage_mode!r}")
+    return LocalStorage(s.storage_dir)
 
 
 # ---- FastAPI 依賴 ----

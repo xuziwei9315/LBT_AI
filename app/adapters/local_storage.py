@@ -33,6 +33,9 @@ class LocalStorage:
             raise
         return total
 
+    def sync(self, key: str) -> None:
+        """直接寫了 local_path(key) 後呼叫；本機儲存不用做事（雲端儲存會在這時上傳）。"""
+
     def exists(self, key: str) -> bool:
         return self.local_path(key).is_file()
 

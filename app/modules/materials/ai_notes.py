@@ -68,11 +68,12 @@ def save(m: Material, parts: list[dict], complete: bool) -> None:
     for i in range(20):
         try:
             tmp.replace(path)
-            return
+            break
         except PermissionError:
             if i == 19:
                 raise
             time.sleep(0.1 * (i + 1))
+    _container().storage().sync(_key(m.material_id))
 
 
 def ready(m: Material) -> dict | None:

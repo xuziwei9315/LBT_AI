@@ -11,6 +11,14 @@
 - 待續／注意：下一步、還沒完成的、換電腦要做的事（可省略）
 ```
 
+## 2026-12-08（檔案改存 Supabase Storage，可切換）
+- 新增 `app/adapters/supabase_storage.py`：`STORAGE_MODE=supabase` 時，上傳的檔案、`settings/auto_assign_tasks.json`、影片 AI 筆記存到 Supabase Storage（私有 bucket，預設 `s2l-files`），本機 `STORAGE_DIR` 只當快取，重啟後自動下載回來。原因：Render 免費方案沒有永久硬碟，休眠或重新部署會清空檔案
+- 預設仍是 `STORAGE_MODE=local`，行為和之前完全一樣；要切換時在 Render 設 `STORAGE_MODE`、`SUPABASE_URL`、`SUPABASE_SERVICE_KEY`（service_role，只放環境變數）。只用 Storage，不動資料表結構
+- 中文檔名：Supabase 物件名稱不能有中文，每段路徑 URL 編碼後把 % 換成 !（資料庫存的 key 不變）
+- `FileStorage` 多一個 `sync(key)`：直接寫 `local_path()` 的地方（自動加入設定、AI 筆記）寫完要呼叫
+- 測試：新增 `tests/test_supabase_storage.py`（假的 Supabase，7 項），全部 99 項通過
+- 待續／注意：切換前要請資料庫負責人在 Supabase 建私有 bucket `s2l-files` 並提供 service_role 金鑰；`logs/`（錯誤紀錄、db_journal）在免費方案仍會清空
+
 ## 2026-12-08（部署 Render）
 - 新增 `render.yaml`（Render Blueprint）：照交接說明第三節 B 設定 Starter 方案＋1 GB 永久硬碟（`/var/data`）、新加坡區、Python 3.13.9、`APP_ENV=production`、`STORAGE_DIR`／`LOG_DIR` 放永久硬碟；`SECRET_KEY`、`INTEGRATION_API_KEY` 由 Render 自動產生；`DATABASE_URL` 與三把 AI 金鑰設為 `sync: false`，建立時在 Render 畫面填入，不進 Git
 - 改用**免費方案**（不綁卡）：拿掉永久硬碟，`STORAGE_DIR`／`LOG_DIR` 用專案內的 `storage`、`logs`。注意：閒置 15 分鐘會休眠（下一個人要等約 1 分鐘）；重新部署或重啟後，學生上傳的教學教材、「新帳號自動加入」設定、紀錄檔都會清空（資料庫在 Supabase 不受影響）
