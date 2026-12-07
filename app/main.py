@@ -45,6 +45,9 @@ async def lifespan(_: FastAPI):
     if get_settings().test_login_enabled:     # 測試帳號（密碼公開，正式環境預設不建立；users 表是空的才建立）
         with SessionLocal() as db:
             seed_users(db)
+    check = getattr(container.storage(), "check", None)
+    if check:
+        check()               # Supabase Storage：啟動時確認金鑰與 bucket 能用，結果寫進紀錄（失敗不擋啟動）
     recovery.resubmit_all()   # 上次沒評完的項目重新送出
     log.info("伺服器啟動")
     yield

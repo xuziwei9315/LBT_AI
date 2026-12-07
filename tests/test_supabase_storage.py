@@ -157,3 +157,17 @@ def test_legacy_jwt_key_sends_authorization(tmp_path):
     s = make(fake, tmp_path)
     s.save_stream("materials/1/a.pdf", io.BytesIO(b"x"), 10)
     assert "materials/1/a.pdf" in fake.objects
+
+
+def test_check(fake, tmp_path, caplog):
+    import logging
+    caplog.set_level(logging.INFO)
+    assert make(fake, tmp_path).check()
+    assert "bucket handouts 可以存取" in caplog.text
+
+    bad = FakeSupabase()
+    s = SupabaseStorage(tmp_path / "x", "https://proj.supabase.co", "sb_secret_wrong", "materials",
+                        client=httpx.Client(transport=httpx.MockTransport(
+                            lambda req: httpx.Response(403, json={"message": "Invalid key"}))))
+    assert not s.check()
+    assert "存取失敗（403）" in caplog.text

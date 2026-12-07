@@ -113,6 +113,22 @@ class SupabaseStorage:
                 (names if item.get("id") else folders).append(full)
         return names
 
+    def check(self) -> bool:
+        """啟動時呼叫：每個 bucket 試著列出內容，結果寫進紀錄（Render 的 Logs 看得到）。失敗不擋啟動。"""
+        ok = True
+        for b in sorted(self.buckets | {self.bucket}):
+            try:
+                r = self.http.post(f"{self.base}/object/list/{b}", headers=self.headers,
+                                   json={"prefix": "", "limit": 1, "offset": 0})
+                if r.status_code == 200:
+                    log.info("Supabase Storage 檢查：bucket %s 可以存取", b)
+                    continue
+                log.error("Supabase Storage 檢查：bucket %s 存取失敗（%s）：%s", b, r.status_code, r.text[:200])
+            except httpx.HTTPError as e:
+                log.error("Supabase Storage 檢查：連不上（%s）", e)
+            ok = False
+        return ok
+
     # ---- FileStorage 介面 ----
     def local_path(self, key: str) -> Path:
         path = self.local.local_path(key)
