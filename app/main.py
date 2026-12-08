@@ -1,9 +1,13 @@
 import logging
 import time
+import os
+import secrets
+import httpx
+
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Header, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
@@ -103,3 +107,56 @@ app.include_router(integration.router)
 app.include_router(files.router)
 app.include_router(admin.router)
 app.include_router(pages_router)
+
+
+@app.get("/debug/network")
+async def debug_network(
+    x_diagnostic_token: str | None = Header(default=None)
+):
+    """暫時診斷 Render 對外連線 IP，不接觸既有業務資料。"""
+
+    expected_token = os.getenv("DIAGNOSTIC_TOKEN")
+
+    if not expected_token:
+        raise HTTPException(
+            status_code=503,
+            detail="Diagnostic endpoint is not configured"
+        )
+
+    if not x_diagnostic_token or not secrets.compare_digest(
+        x_diagnostic_token, expected_token
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Forbidden"
+        )
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(
+                "https://ipinfo.io/json"
+            )
+            response.raise_for_status()
+            data = response.json()
+
+        result = {
+            "status": "success",
+            "outbound_ip": data.get("ip"),
+            "country": data.get("country"),
+            "region": data.get("region"),
+            "city": data.get("city"),
+            "org": data.get("org"),
+        }
+
+        log.info("NETWORK_DIAGNOSTIC: %s", result)
+
+        return result
+
+    except Exception as exc:
+        log.exception("Network diagnostic failed")
+
+        raise HTTPException(
+            status_code=502,
+            detail=f"Network diagnostic failed: {type(exc).__name__}"
+        )
+
