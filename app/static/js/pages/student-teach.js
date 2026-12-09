@@ -478,6 +478,7 @@ window.addEventListener("beforeunload", (e) => {
 });
 
 main().catch(async (e) => {
-  if (e?.code === "ALREADY_TAUGHT") { location.href = `/student/tasks/${taskId}/results`; return; }
+  // 因1209改回不限次數，故將此程式保留但不使用（達到次數時直接跳到評量結果）
+  // if (e?.code === "ALREADY_TAUGHT") { location.href = `/student/tasks/${taskId}/results`; return; }
   toastError(e);
 });
