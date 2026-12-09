@@ -139,10 +139,10 @@ def start_or_resume(db: Session, user_id: int, task: Task) -> TeachingSession:
         if s.session_status == SessionStatus.TEACHING:
             return s                                  # 上次沒做完，接續
         done += 1
-    limit = get_settings().teach_limit
-    if limit and done >= limit:
-        # 2026-12-02 Meeting：每個任務只教一次（取代「教兩次」）；TEACH_LIMIT=0 不限次數
-        raise ApiError(409, "ALREADY_TAUGHT", "這個任務已經講給 AI 聽過了，每個任務只能做一次。可以到「評量結果」查看結果")
+    # 因1209改回不限次數，故將此程式保留但不使用（限次數時，第 N+1 次回 409 ALREADY_TAUGHT）
+    # limit = get_settings().teach_limit
+    # if limit and done >= limit:
+    #     raise ApiError(409, "ALREADY_TAUGHT", f"這個任務已經講給 AI 聽過 {done} 次，每個任務最多 {limit} 次。可以到「評量結果」查看結果")
     h = handouts.latest(db, user_id, task.task_id)
     if h is None:
         raise ApiError(403, "NO_HANDOUT", "請先上傳教學教材")
