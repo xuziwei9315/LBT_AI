@@ -39,8 +39,9 @@ def _overview(db: Session, me: CurrentUser, t) -> dict:
         "has_result": any(s["evaluated"] for s in sessions),
         "active_session_id": next((s["session_id"] for s in sessions if s["phase"] in ("teaching", "qa")), None),
     })
-    limit = get_settings().teach_limit           # 每個任務只能教幾次（2026-12-02：一次）
-    d["can_teach_again"] = not limit or sum(1 for s in sessions if s["phase"] not in ("teaching", "qa")) < limit
+    # 因1209改回不限次數，故將此程式保留但不使用（can_teach_again：還能不能再教；前端沒有這個欄位時一律顯示「再講一次」）
+    # limit = get_settings().teach_limit
+    # d["can_teach_again"] = not limit or sum(1 for s in sessions if s["phase"] not in ("teaching", "qa")) < limit
     return d
     return d
 
