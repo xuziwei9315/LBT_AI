@@ -80,12 +80,15 @@ function handoutCard(t) {
 function teachCard(t) {
   const ready = t.unlocked && t.handout_versions > 0;
   const active = t.active_session_id;
+  // 因1209改回不限次數，故將此程式保留但不使用：
+  //   按鈕條件原本是 t.phase === "open" && ready && (active || t.can_teach_again !== false)
+  //   達到次數時顯示的提示：
+  //   ${t.session_count && !active && t.can_teach_again === false ? html`<p class="faint">已達這個任務可以講的次數，結果請看「評量結果」。</p>` : ""}
   return html`<div class="card" style="${ready ? "" : "opacity:.6"}">
     <div class="card-head"><h2>3. 講給 AI 聽</h2>${!ready ? html`<span class="badge plain">${icon("lock")}上傳教學教材後開放</span>` : ""}</div>
     <p class="muted" style="margin-bottom:14px">用麥克風把你學到的內容教給聽眾 AI。聽眾 AI 一開始什麼都不知道，只會根據你講的內容提問。</p>
-    ${t.phase === "open" && ready && (active || t.can_teach_again !== false) ? html`<button class="btn btn-primary btn-lg" id="teach" data-busy="準備中…">
+    ${t.phase === "open" && ready ? html`<button class="btn btn-primary btn-lg" id="teach" data-busy="準備中…">
       ${icon("mic")}${active ? "繼續上次的講解" : t.session_count ? "再講一次" : "開始講給 AI 聽"}</button>` : ""}
-    ${t.session_count && !active && t.can_teach_again === false ? html`<p class="faint">已完成。每個任務只能講一次，結果請看「評量結果」。</p>` : ""}
     ${t.sessions.length ? html`<div class="list" style="margin-top:16px">${t.sessions.map((s, i) => html`<div class="list-item">
       <div class="grow"><div class="title">第 ${t.sessions.length - i} 次</div><div class="faint">${fmtDateTime(s.started_at)}</div></div>
       ${sessionBadge(s.phase)}</div>`)}</div>` : ""}
