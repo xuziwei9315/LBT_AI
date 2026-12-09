@@ -93,8 +93,9 @@ class Settings(BaseSettings):
             return False
         return (not self.is_production) if self.test_login is None else self.test_login
 
-    # 每個任務可以「講給 AI 聽」幾次（2026-12-02 Meeting：只教一次）；0＝不限
-    teach_limit: int = 1
+    # 每個任務可以「講給 AI 聽」幾次：0＝不限（2026-12-09 Meeting 改回不限；2026-12-02 Meeting 曾改成只教一次＝1）
+    # 因1209改回不限次數，故將此程式保留但不使用：目前沒有程式讀這個設定（檢查的地方在 teaching/service.py、api/student.py，已註解）
+    teach_limit: int = 0
 
     # 學習教材完成條件
     video_complete_ratio: float = 0.8
